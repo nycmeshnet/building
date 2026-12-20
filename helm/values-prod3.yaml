@@ -1,0 +1,29 @@
+# prod3, deployed by Woodpecker (.woodpecker/deploy_building.yaml). Layered on values.yaml.
+
+image:
+  # Built and pushed by Woodpecker; the deploy sets image.tag to the commit
+  repository: registry.mesh.nycmesh.net/nycmeshnet/building
+
+# The registry needs no login, so no pull secret
+imageCredentials: null
+
+building:
+  fqdn: building.mesh.nycmesh.net
+
+serviceAccount:
+  create: true
+  name: building
+
+# Secrets live in OpenBao at kv/prod3/building (set up with scripts/openbao_bootstrap_building.sh).
+# The agent renders them to /vault/secrets/building.env, which settings.py loads.
+openbao:
+  enabled: true
+  role: prod3-building
+  secretPath: kv/data/prod3/building
+  # Read by the OpenBao agent, not Helm, so the {{ }} below are left alone
+  envTemplate: |
+    {{- with secret "kv/data/prod3/building" -}}
+    {{- range $key, $value := .Data.data }}
+    {{ $key }}='{{ $value }}'
+    {{- end }}
+    {{- end }}

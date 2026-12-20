@@ -11,9 +11,20 @@ spec:
       {{- include "nycmesh-building.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
+      {{- if or .Values.podAnnotations .Values.openbao.enabled }}
       annotations:
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if .Values.openbao.enabled }}
+        # The OpenBao agent writes the app's secrets to /vault/secrets/building.env before it starts
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: {{ .Values.openbao.role | quote }}
+        vault.hashicorp.com/agent-inject-secret-building.env: {{ .Values.openbao.secretPath | quote }}
+        vault.hashicorp.com/agent-inject-perms-building.env: "0600"
+        vault.hashicorp.com/agent-inject-template-building.env: |
+          {{- .Values.openbao.envTemplate | nindent 10 }}
+        {{- end }}
       {{- end }}
       labels:
         {{- include "nycmesh-building.labels" . | nindent 8 }}
@@ -21,6 +32,9 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      {{- if .Values.openbao.enabled }}
+      serviceAccountName: {{ include "nycmesh-building.serviceAccountName" . }}
+      {{- end }}
       {{- if .Values.imageCredentials }}
       imagePullSecrets:
         - name: pull-secret
@@ -44,8 +58,14 @@ spec:
           envFrom:
           - configMapRef:
               name: buildingconfig
+          {{- if not .Values.openbao.enabled }}
           - secretRef:
               name: {{ include "nycmesh-building.fullname" . }}
+          {{- else }}
+          env:
+          - name: ENV_FILE
+            value: /vault/secrets/building.env
+          {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}

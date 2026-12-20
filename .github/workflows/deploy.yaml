@@ -52,12 +52,4 @@ jobs:
     secrets: inherit
     needs: push_to_registry
 
-  deploy_to_prod1:
-    name: Deploy to prod 1
-    uses: ./.github/workflows/helm_deploy.yaml
-    with:
-      environment: prod1
-      image_digest: ${{ needs.push_to_registry.outputs.image_digest }}
-    secrets: inherit
-    needs: [ push_to_registry, deploy_to_dev3 ]
-    if: github.ref == 'refs/heads/main'
+  # Prod deploys from Woodpecker to prod3 (.woodpecker/deploy_building.yaml)
