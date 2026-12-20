@@ -2,7 +2,7 @@ when:
   - event: push
     branch: main
   - event: manual
-    branch: main
+    branch: [main, feature/woodpecker-prod3]
 
 steps:
   - name: build_building
