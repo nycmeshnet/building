@@ -1,5 +1,5 @@
 """
-The lookup and unit grid page, shared by every building group (/gsg/, /ph/).
+The lookup and unit grid page, shared by every building group (/gsg/, /ph/, /belmont/, /olmsted/).
 """
 from collections import Counter, defaultdict
 from functools import partial
@@ -152,7 +152,7 @@ def unit_grid(building, installs, onus, uisp_up, records=None):
     floors = []
     for floor in reversed(building.floors):
         units = []
-        for letter in building.unit_letters:
+        for letter in building.units_on(floor):
             name = f"{floor}{letter}"
             apt = f"{building.number}-{name}"
             install = best_install(by_apartment[apt])
@@ -209,7 +209,7 @@ def index(request, group):
     group_buildings = buildings.in_group(group)
     parents = {b.uisp_parent_id for b in group_buildings}
     fresh = 'refresh' in request.GET
-    view = 'payments' if request.GET.get('view') == 'payments' else 'operations'
+    view = 'payments' if request.GET.get('view') == 'payments' and buildings.GROUPS[group]['payments'] else 'operations'
 
     results = None
     selected = None

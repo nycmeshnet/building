@@ -118,10 +118,12 @@
             </div>
         </form>
 
+        {% if group.payments %}
         <div class="view-switch mb-2">
             <label><input type="radio" name="view" id="view-operations" value="operations" {% if view == 'operations' %}checked{% endif %} onchange="switchView(this.value)"> Operations</label>
             <label><input type="radio" name="view" id="view-payments" value="payments" {% if view == 'payments' %}checked{% endif %} onchange="switchView(this.value)"> Payments</label>
         </div>
+        {% endif %}
         <script>
             function switchView(view) {
                 const url = new URL(location.href);
@@ -336,8 +338,8 @@
     </div>
 
     {% for building in grid %}
-        <div class="column">
-            <h2>Building {{ building.building.number }}</h2>
+        <div class="column"{% if group.column_width %} style="width: {{ group.column_width }}"{% endif %}>
+            <h2>{{ building.building.title }}</h2>
             {% if not building.loaded %}
                 <p style="color: red;">Couldn't load installs from MeshDB.</p>
             {% endif %}
