@@ -9,15 +9,6 @@ imageCredentials:
   registry: docker.io
 
 imagePullSecrets: []
-
-serviceAccount:
-  create: false
-  name: ""
-
-# Read the app's secrets from OpenBao instead of a Kubernetes Secret (prod3, see values-prod3.yaml).
-# dev3 still gets them from GitHub Actions.
-openbao:
-  enabled: false
 # This is to override the chart name.
 nameOverride: ""
 fullnameOverride: ""

@@ -14,12 +14,6 @@ from pathlib import Path
 import os
 import tempfile
 
-from dotenv import load_dotenv
-
-# On prod3 the secrets come from OpenBao, which writes them to this file
-if os.environ.get("ENV_FILE"):
-    load_dotenv(os.environ["ENV_FILE"])
-
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 

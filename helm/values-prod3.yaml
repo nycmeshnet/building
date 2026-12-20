@@ -1,4 +1,5 @@
 # prod3, deployed by Woodpecker (.woodpecker/deploy_building.yaml). Layered on values.yaml.
+# The app's secrets are Woodpecker repo secrets, passed in by the deploy step.
 
 image:
   # Built and pushed by Woodpecker; the deploy sets image.tag to the commit
@@ -9,21 +10,3 @@ imageCredentials: null
 
 building:
   fqdn: building.mesh.nycmesh.net
-
-serviceAccount:
-  create: true
-  name: building
-
-# Secrets live in OpenBao at kv/prod3/building (set up in the bao.mesh.nycmesh.net web UI).
-# The agent renders them to /vault/secrets/building.env, which settings.py loads.
-openbao:
-  enabled: true
-  role: prod3-building
-  secretPath: kv/data/prod3/building
-  # Read by the OpenBao agent, not Helm, so the {{ }} below are left alone
-  envTemplate: |
-    {{- with secret "kv/data/prod3/building" -}}
-    {{- range $key, $value := .Data.data }}
-    {{ $key }}='{{ $value }}'
-    {{- end }}
-    {{- end }}
