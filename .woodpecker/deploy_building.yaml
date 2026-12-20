@@ -4,16 +4,13 @@ when:
   - event: manual
     branch: main
 
-matrix:
-  ENV: [prod3]
-
 steps:
   - name: build_building
     # Kaniko builds without privileged mode. The registry is mesh-only and needs no login.
     image: woodpeckerci/plugin-kaniko
     settings:
       registry: registry.mesh.nycmesh.net
-      repo: registry.mesh.nycmesh.net/nycmeshnet/building
+      repo: registry.mesh.nycmesh.net/daniel.heredia/building
       dockerfile: Dockerfile
       context: .
       tags: ${CI_COMMIT_SHA},latest
@@ -29,14 +26,14 @@ steps:
         from_secret: WOODPECKER_KEYCLOAK_CLIENT_SECRET
 
       KUBE_MGR_IP:
-        from_secret: ${ENV}_MGR_IP
+        from_secret: PROD3_MGR_IP
       KUBE_CLUSTER_CA_DATA:
-        from_secret: ${ENV}_CLUSTER_CA_DATA
+        from_secret: PROD3_CLUSTER_CA_DATA
     commands:
       # debian:trixie-slim ships without curl, so bootstrap it before fetching.
       - apt-get update && apt-get install -y curl
       # Install helm, kubectl, kubelogin-oidc, and configure kube auth.
-      # Pinned to a specific commit in k8s-infra (same as map-infra).
+      # Pinned to a specific commit in k8s-infra.
       - curl -sSLo /tmp/woodpecker_configure_kubectl_install_helm.sh https://raw.githubusercontent.com/nycmeshnet/k8s-infra/930ebdd3dcef52864fc4369077fd78337cb2bfd4/scripts/woodpecker_configure_kubectl_install_helm.sh
       - bash /tmp/woodpecker_configure_kubectl_install_helm.sh
 
@@ -45,6 +42,6 @@ steps:
         helm --namespace $${SERVICE} upgrade --install $${SERVICE} ./$${HELM_CHART} \
           --create-namespace \
           -f $${HELM_CHART}/values.yaml \
-          -f $${HELM_CHART}/values-${ENV}.yaml \
+          -f $${HELM_CHART}/values-prod3.yaml \
           --set image.tag=${CI_COMMIT_SHA} \
           --wait --timeout 5m
