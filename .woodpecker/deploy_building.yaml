@@ -10,7 +10,7 @@ steps:
     image: woodpeckerci/plugin-kaniko
     settings:
       registry: registry.mesh.nycmesh.net
-      repo: registry.mesh.nycmesh.net/daniel.heredia/building
+      repo: daniel.heredia/building
       dockerfile: Dockerfile
       context: .
       tags: ${CI_COMMIT_SHA},latest
