@@ -1,0 +1,78 @@
+when:
+  - event: push
+    branch: main
+  - event: manual
+    branch: main
+
+steps:
+  - name: build_building
+    # Kaniko builds without privileged mode. The registry is mesh-only and needs no login.
+    image: woodpeckerci/plugin-kaniko
+    settings:
+      registry: registry.mesh.nycmesh.net
+      repo: daniel.heredia/building
+      dockerfile: Dockerfile
+      context: .
+      tags: ${CI_COMMIT_SHA},latest
+
+  - name: deploy_building
+    image: debian:trixie-slim
+    environment:
+      SERVICE: building
+      HELM_CHART: helm
+
+      # To allow the agent to log into kube and deploy.
+      WOODPECKER_KEYCLOAK_CLIENT_SECRET:
+        from_secret: WOODPECKER_KEYCLOAK_CLIENT_SECRET
+
+      KUBE_MGR_IP:
+        from_secret: PROD3_MGR_IP
+      KUBE_CLUSTER_CA_DATA:
+        from_secret: PROD3_CLUSTER_CA_DATA
+
+      # The app's secrets (Woodpecker repo secrets)
+      SECRET_KEY:
+        from_secret: SECRET_KEY
+      MESHDB_API_KEY:
+        from_secret: MESHDB_API_KEY
+      UISP_API_KEY:
+        from_secret: UISP_API_KEY
+      STRIPE_API_KEY:
+        from_secret: STRIPE_API_KEY
+      NINJA_API_KEY:
+        from_secret: NINJA_API_TOKEN
+      OIDC_RP_CLIENT_ID:
+        from_secret: OIDC_RP_CLIENT_ID
+      OIDC_RP_CLIENT_SECRET:
+        from_secret: OIDC_RP_CLIENT_SECRET
+      GOOGLE_SHEET_CSV_URL:
+        from_secret: GOOGLE_SHEET_CSV_URL
+    commands:
+      # debian:trixie-slim ships without curl, so bootstrap it before fetching.
+      - apt-get update && apt-get install -y curl
+      # Install helm, kubectl, kubelogin-oidc, and configure kube auth.
+      # Pinned to a specific commit in k8s-infra.
+      - curl -sSLo /tmp/woodpecker_configure_kubectl_install_helm.sh https://raw.githubusercontent.com/nycmeshnet/k8s-infra/930ebdd3dcef52864fc4369077fd78337cb2bfd4/scripts/woodpecker_configure_kubectl_install_helm.sh
+      - bash /tmp/woodpecker_configure_kubectl_install_helm.sh
+
+      # Secrets go in as files so commas and = in them (the sheet URL) survive helm's --set parsing.
+      # --wait fails the pipeline if the new pod doesn't come up.
+      - |
+        mkdir -m 700 /tmp/s
+        for key in SECRET_KEY MESHDB_API_KEY UISP_API_KEY STRIPE_API_KEY NINJA_API_KEY OIDC_RP_CLIENT_ID OIDC_RP_CLIENT_SECRET GOOGLE_SHEET_CSV_URL; do
+          printenv $${key} | tr -d '\n' > /tmp/s/$${key}
+        done
+        helm --namespace $${SERVICE} upgrade --install $${SERVICE} ./$${HELM_CHART} \
+          --create-namespace \
+          -f $${HELM_CHART}/values.yaml \
+          -f $${HELM_CHART}/values-prod3.yaml \
+          --set image.tag=${CI_COMMIT_SHA} \
+          --set-file building.secretKey=/tmp/s/SECRET_KEY \
+          --set-file building.meshdb_api_key=/tmp/s/MESHDB_API_KEY \
+          --set-file building.uisp_api_key=/tmp/s/UISP_API_KEY \
+          --set-file building.stripe_api_key=/tmp/s/STRIPE_API_KEY \
+          --set-file building.ninja_api_key=/tmp/s/NINJA_API_KEY \
+          --set-file building.oidc_rp_client_id=/tmp/s/OIDC_RP_CLIENT_ID \
+          --set-file building.oidc_rp_client_secret=/tmp/s/OIDC_RP_CLIENT_SECRET \
+          --set-file building.google_sheet_csv_url=/tmp/s/GOOGLE_SHEET_CSV_URL \
+          --wait --timeout 5m

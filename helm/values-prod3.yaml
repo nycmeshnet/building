@@ -1,0 +1,12 @@
+# prod3, deployed by Woodpecker (.woodpecker/deploy_building.yaml). Layered on values.yaml.
+# The app's secrets are Woodpecker repo secrets, passed in by the deploy step.
+
+image:
+  # Built and pushed by Woodpecker; the deploy sets image.tag to the commit
+  repository: registry.mesh.nycmesh.net/daniel.heredia/building
+
+# The registry needs no login, so no pull secret
+imageCredentials: null
+
+building:
+  fqdn: building.mesh.nycmesh.net
